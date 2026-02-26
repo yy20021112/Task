@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TaskFlow</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #eef0f5;
+    --surface2: #e8eaf0;
+    --accent: #00c9a7;
+    --accent2: #7b61ff;
+    --accent3: #00b3d4;
+    --text: #3a3d4a;
+    --text-muted: #8a8fa8;
+    --text-dim: #b0b5c8;
+    --done-text: #b0b5c8;
+    --danger: #ff6b8a;
+    --radius: 16px;
+    --nm-light: #ffffff;
+    --nm-dark: #cdd0da;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Sora', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* ── LOGIN ── */
+  #loginScreen {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 24px;
+  }
+  .login-card {
+    background: var(--bg); border-radius: 28px; padding: 48px 40px;
+    width: min(420px, 100%); text-align: center;
+    box-shadow: 16px 16px 40px var(--nm-dark), -16px -16px 40px var(--nm-light);
+    display: flex; flex-direction: column; gap: 24px;
+  }
+  .login-logo {
+    font-family: 'DM Mono', monospace; font-size: 32px; font-weight: 500;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .login-subtitle { font-size: 14px; color: var(--text-muted); line-height: 1.8; }
+  .login-divider { display: flex; align-items: center; gap: 12px; color: var(--text-dim); font-size: 12px; }
+  .login-divider::before, .login-divider::after { content: ''; flex: 1; height: 1px; background: var(--nm-dark); }
+  .btn-google {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    padding: 14px 24px; border-radius: 14px; font-family: 'Sora', sans-serif;
+    font-size: 14px; font-weight: 600; cursor: pointer; border: none;
+    background: var(--bg); color: var(--text);
+    box-shadow: 6px 6px 14px var(--nm-dark), -6px -6px 14px var(--nm-light);
+    transition: all 0.2s;
+  }
+  .btn-google:hover { box-shadow: 8px 8px 20px var(--nm-dark), -8px -8px 20px var(--nm-light); transform: translateY(-1px); }
+  .btn-google:active { box-shadow: inset 3px 3px 8px var(--nm-dark), inset -3px -3px 8px var(--nm-light); transform: none; }
+  .login-note { font-size: 11px; color: var(--text-dim); }
+
+  /* ── APP ── */
+  #appScreen { display: none; }
+
+  /* HEADER */
+  .header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(238,240,245,0.94); backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(255,255,255,0.8);
+    padding: 14px 24px; display: flex; align-items: center;
+    justify-content: space-between; gap: 12px;
+    box-shadow: 0 2px 20px rgba(0,0,0,0.06); flex-wrap: wrap;
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .logo {
+    font-family: 'DM Mono', monospace; font-size: 18px; font-weight: 500;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .date-display {
+    font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text-muted);
+    background: var(--bg); padding: 5px 12px; border-radius: 10px;
+    box-shadow: 3px 3px 8px var(--nm-dark), -3px -3px 8px var(--nm-light);
+    cursor: pointer; user-select: none; display: flex; align-items: center; gap: 5px; transition: color 0.15s;
+  }
+  .date-display:hover { color: var(--accent); }
+  .date-nav-btn {
+    background: var(--bg); border: none; border-radius: 8px; padding: 5px 10px;
+    font-family: 'Sora', sans-serif; font-size: 13px; font-weight: 600; color: var(--text-muted);
+    cursor: pointer; transition: all 0.15s;
+    box-shadow: 3px 3px 7px var(--nm-dark), -3px -3px 7px var(--nm-light);
+  }
+  .date-nav-btn:hover { color: var(--accent); }
+  .date-nav-btn:active { box-shadow: inset 2px 2px 5px var(--nm-dark), inset -2px -2px 5px var(--nm-light); }
+  #todayBtn { font-size: 11px; padding: 5px 8px; }
+  .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .start-time-wrap {
+    display: flex; align-items: center; gap: 8px; background: var(--bg);
+    border-radius: 12px; padding: 8px 14px; font-size: 13px; color: var(--text-muted);
+    box-shadow: inset 3px 3px 8px var(--nm-dark), inset -3px -3px 8px var(--nm-light);
+  }
+  .start-time-wrap input[type="time"] {
+    background: none; border: none; color: var(--accent);
+    font-family: 'DM Mono', monospace; font-size: 14px; font-weight: 500;
+    outline: none; cursor: pointer; width: 80px;
+  }
+  .start-time-wrap input[type="time"]::-webkit-calendar-picker-indicator { filter: opacity(0.4); cursor: pointer; }
+  .btn {
+    display: flex; align-items: center; gap: 6px; padding: 10px 18px;
+    border-radius: 12px; font-family: 'Sora', sans-serif; font-size: 13px;
+    font-weight: 600; cursor: pointer; border: none; transition: all 0.18s;
+  }
+  .btn-accent {
+    background: linear-gradient(135deg, var(--accent), var(--accent3)); color: #fff;
+    box-shadow: 4px 4px 12px rgba(0,201,167,0.35), -2px -2px 8px rgba(255,255,255,0.8);
+  }
+  .btn-accent:hover { box-shadow: 6px 6px 16px rgba(0,201,167,0.45), -2px -2px 8px rgba(255,255,255,0.9); transform: translateY(-1px); }
+  .btn-accent:active { transform: translateY(0); }
+  .btn-ghost {
+    background: var(--bg); color: var(--text-muted);
+    box-shadow: 4px 4px 10px var(--nm-dark), -4px -4px 10px var(--nm-light);
+  }
+  .btn-ghost:hover { color: var(--danger); }
+  .btn-ghost:active { box-shadow: inset 2px 2px 6px var(--nm-dark), inset -2px -2px 6px var(--nm-light); }
+  #syncStatus { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-dim); min-width: 70px; text-align: right; }
+
+  /* USER AVATAR */
+  .user-avatar {
+    width: 34px; height: 34px; border-radius: 50%; cursor: pointer;
+    box-shadow: 3px 3px 8px var(--nm-dark), -3px -3px 8px var(--nm-light);
+    object-fit: cover; border: 2px solid var(--bg);
+  }
+  .user-avatar-fallback {
+    width: 34px; height: 34px; border-radius: 50%; cursor: pointer;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 14px; font-weight: 600;
+    box-shadow: 3px 3px 8px var(--nm-dark), -3px -3px 8px var(--nm-light);
+  }
+
+  /* USER MENU */
+  .user-menu {
+    position: fixed; top: 70px; right: 24px; z-index: 300;
+    background: var(--bg); border-radius: 16px; padding: 16px;
+    box-shadow: 10px 10px 28px var(--nm-dark), -10px -10px 28px var(--nm-light);
+    display: none; flex-direction: column; gap: 10px; min-width: 220px;
+  }
+  .user-menu.open { display: flex; }
+  .user-menu-name { font-size: 13px; font-weight: 600; color: var(--text); }
+  .user-menu-email { font-size: 11px; color: var(--text-muted); }
+  .user-menu-divider { height: 1px; background: var(--nm-dark); }
+  .btn-logout {
+    background: var(--bg); border: none; border-radius: 10px; padding: 10px 14px;
+    font-family: 'Sora', sans-serif; font-size: 13px; color: var(--danger);
+    cursor: pointer; text-align: left; transition: all 0.15s;
+    box-shadow: 3px 3px 7px var(--nm-dark), -3px -3px 7px var(--nm-light);
+  }
+  .btn-logout:hover { box-shadow: 4px 4px 10px var(--nm-dark), -4px -4px 10px var(--nm-light); }
+
+  /* SUMMARY BAR */
+  .summary-bar {
+    background: var(--bg); border-bottom: 1px solid rgba(255,255,255,0.6);
+    padding: 12px 28px; display: flex; align-items: center; gap: 28px;
+    font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text-muted);
+    overflow-x: auto; box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  }
+  .summary-item { display: flex; align-items: center; gap: 6px; }
+  .summary-item span { color: var(--text); font-weight: 600; }
+  .summary-item .accent { color: var(--accent); }
+  .summary-item .cyan { color: var(--accent2); }
+
+  /* MAIN */
+  .main { max-width: 800px; margin: 0 auto; padding: 28px 20px 80px; }
+
+  .add-btn {
+    width: 100%; background: var(--bg); border: none; border-radius: var(--radius);
+    color: var(--text-dim); font-family: 'Sora', sans-serif; font-size: 14px;
+    padding: 16px; cursor: pointer; transition: all 0.2s; margin-bottom: 8px; text-align: center;
+    box-shadow: 4px 4px 10px var(--nm-dark), -4px -4px 10px var(--nm-light);
+  }
+  .add-btn:hover { color: var(--accent); box-shadow: 6px 6px 14px var(--nm-dark), -6px -6px 14px var(--nm-light); }
+  .add-btn:active { box-shadow: inset 3px 3px 8px var(--nm-dark), inset -3px -3px 8px var(--nm-light); }
+
+  /* TASK CARD */
+  .task-list { display: flex; flex-direction: column; gap: 10px; }
+  .task-card {
+    background: var(--bg); border: none; border-radius: var(--radius);
+    overflow: hidden; transition: all 0.25s; position: relative;
+    box-shadow: 5px 5px 14px var(--nm-dark), -5px -5px 14px var(--nm-light);
+  }
+  .task-card:hover { box-shadow: 7px 7px 18px var(--nm-dark), -7px -7px 18px var(--nm-light); }
+  .task-card.done { box-shadow: inset 3px 3px 8px var(--nm-dark), inset -3px -3px 8px var(--nm-light); }
+  .task-card.dragging { opacity: 0.5; transform: scale(0.97); }
+  .task-card.drag-over { box-shadow: 0 0 0 2px var(--accent), 5px 5px 14px var(--nm-dark), -5px -5px 14px var(--nm-light); }
+  .task-main {
+    display: grid; grid-template-columns: 32px 80px 1fr auto 100px 52px;
+    align-items: center; min-height: 62px;
+  }
+  .drag-handle {
+    cursor: grab; color: var(--text-dim); display: flex; align-items: center;
+    justify-content: center; height: 100%; font-size: 16px; padding-left: 10px; transition: color 0.15s;
+  }
+  .drag-handle:hover { color: var(--text-muted); }
+  .task-card.done .drag-handle { cursor: default; pointer-events: none; }
+  .task-time { font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 500; color: var(--accent); padding: 0 12px; white-space: nowrap; }
+  .task-card.done .task-time { color: var(--text-dim); }
+  .task-content { padding: 14px 0; min-width: 0; }
+  .task-name { font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .task-card.done .task-name { color: var(--done-text); text-decoration: line-through; text-decoration-color: var(--text-dim); }
+  .task-memo { font-size: 12px; color: var(--text-muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .task-card.done .task-memo { color: var(--text-dim); }
+  .task-duration { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text-muted); padding: 0 12px; white-space: nowrap; text-align: right; }
+  .task-card.done .task-duration { color: var(--text-dim); }
+  .task-check {
+    width: 52px; height: 100%; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; border: none; background: none; color: var(--text-dim); font-size: 20px;
+    transition: all 0.2s; border-left: 1px solid rgba(0,0,0,0.05);
+  }
+  .task-check:hover { color: var(--accent); background: rgba(0,201,167,0.06); }
+  .task-card.done .task-check { color: var(--accent); font-size: 18px; }
+
+  /* EXPAND */
+  .task-expand { display: none; border-top: 1px solid rgba(0,0,0,0.05); background: var(--surface2); padding: 18px; gap: 14px; flex-wrap: wrap; }
+  .task-expand.open { display: flex; }
+  .field-group { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 150px; }
+  .field-label { font-size: 10px; font-family: 'DM Mono', monospace; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.1em; font-weight: 500; }
+  .field-input {
+    background: var(--bg); border: none; border-radius: 10px; padding: 9px 12px;
+    font-family: 'Sora', sans-serif; font-size: 13px; color: var(--text);
+    outline: none; width: 100%; transition: box-shadow 0.2s;
+    box-shadow: inset 3px 3px 7px var(--nm-dark), inset -3px -3px 7px var(--nm-light);
+  }
+  .field-input:focus { box-shadow: inset 3px 3px 7px var(--nm-dark), inset -3px -3px 7px var(--nm-light), 0 0 0 2px rgba(0,201,167,0.25); }
+  .field-input.duration-input { font-family: 'DM Mono', monospace; width: 80px; }
+  .duration-wrap { display: flex; align-items: center; gap: 8px; }
+  .duration-presets { display: flex; gap: 5px; flex-wrap: wrap; }
+  .preset-btn {
+    background: var(--bg); border: none; border-radius: 8px; padding: 5px 10px;
+    font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-muted); cursor: pointer; transition: all 0.15s;
+    box-shadow: 3px 3px 7px var(--nm-dark), -3px -3px 7px var(--nm-light);
+  }
+  .preset-btn:hover { color: var(--accent); }
+  .preset-btn:active { box-shadow: inset 2px 2px 5px var(--nm-dark), inset -2px -2px 5px var(--nm-light); }
+  .delete-row { width: 100%; display: flex; justify-content: flex-end; }
+  .delete-task-btn {
+    background: var(--bg); border: none; border-radius: 8px; padding: 7px 14px;
+    font-family: 'Sora', sans-serif; font-size: 12px; color: var(--text-dim); cursor: pointer; transition: all 0.15s;
+    box-shadow: 3px 3px 7px var(--nm-dark), -3px -3px 7px var(--nm-light);
+  }
+  .delete-task-btn:hover { color: var(--danger); }
+
+  /* MODAL */
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0;
+    background: rgba(180,185,200,0.5); backdrop-filter: blur(6px);
+    z-index: 200; align-items: center; justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--bg); border-radius: 24px; padding: 28px;
+    width: min(480px, 95vw); display: flex; flex-direction: column; gap: 18px;
+    animation: slideUp 0.22s ease;
+    box-shadow: 14px 14px 32px var(--nm-dark), -14px -14px 32px var(--nm-light);
+  }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+  .modal-title { font-size: 17px; font-weight: 700; color: var(--text); }
+  .modal-fields { display: flex; flex-direction: column; gap: 14px; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+  .btn-cancel {
+    background: var(--bg); border: none; color: var(--text-muted); padding: 10px 18px;
+    border-radius: 12px; font-family: 'Sora', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer;
+    box-shadow: 4px 4px 10px var(--nm-dark), -4px -4px 10px var(--nm-light); transition: all 0.15s;
+  }
+  .btn-cancel:hover { color: var(--text); }
+
+  /* PROGRESS */
+  .progress-bar { height: 4px; background: var(--nm-dark); overflow: hidden; }
+  .progress-fill {
+    height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 0.4s ease; box-shadow: 0 0 8px rgba(0,201,167,0.5);
+  }
+
+  .empty-state { text-align: center; padding: 70px 20px; color: var(--text-dim); font-size: 14px; line-height: 2; }
+  .empty-state .emoji { font-size: 40px; display: block; margin-bottom: 14px; }
+
+  @media (max-width: 600px) {
+    .task-main { grid-template-columns: 28px 68px 1fr 52px; }
+    .task-duration { display: none; }
+    .header { padding: 12px 16px; }
+    .start-time-wrap span { display: none; }
+    .summary-bar { padding: 8px 16px; gap: 16px; }
+    .login-card { padding: 36px 20px; }
+    .user-menu { right: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">TaskFlow</div>
+    <div class="login-subtitle">チームのタスクを個人ごとに管理。<br>Googleアカウントでログインしてください。</div>
+    <div class="login-divider">サインイン</div>
+    <button class="btn-google" onclick="loginWithGoogle()">
+      <svg width="20" height="20" viewBox="0 0 24 24">
+        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+      </svg>
+      Googleでログイン
+    </button>
+    <div class="login-note">ログイン情報は他のユーザーと共有されません</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appScreen">
+  <div class="header">
+    <div class="header-left">
+      <div class="logo">TaskFlow</div>
+      <div class="date-display" id="dateDisplay" onclick="openDatePicker()">
+        <span id="dateText"></span>
+        <span style="font-size:10px;opacity:0.5;">▼</span>
+      </div>
+      <input type="date" id="hiddenDatePicker" style="position:absolute;opacity:0;pointer-events:none;width:0;height:0;">
+      <button class="date-nav-btn" onclick="changeDate(-1)">‹</button>
+      <button class="date-nav-btn" id="todayBtn" onclick="goToToday()">今日</button>
+      <button class="date-nav-btn" onclick="changeDate(1)">›</button>
+    </div>
+    <div class="header-right">
+      <div class="start-time-wrap">
+        <span>開始</span>
+        <input type="time" id="dayStartTime" value="09:00">
+      </div>
+      <button class="btn btn-ghost" onclick="resetDay()">↺ リセット</button>
+      <div id="syncStatus">接続中...</div>
+      <button class="btn btn-accent" onclick="openModal()">＋ タスク追加</button>
+      <div id="userAvatarWrap" onclick="toggleUserMenu()" style="cursor:pointer;"></div>
+    </div>
+  </div>
+
+  <div class="user-menu" id="userMenu">
+    <div class="user-menu-name" id="menuName"></div>
+    <div class="user-menu-email" id="menuEmail"></div>
+    <div class="user-menu-divider"></div>
+    <button class="btn-logout" onclick="logout()">ログアウト</button>
+  </div>
+
+  <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  <div class="summary-bar">
+    <div class="summary-item">タスク <span id="sumTotal">0</span></div>
+    <div class="summary-item">完了 <span id="sumDone" class="accent">0</span></div>
+    <div class="summary-item">残り <span id="sumRemaining" class="cyan">0</span></div>
+    <div class="summary-item">終了予定 <span id="sumEndTime">—</span></div>
+  </div>
+
+  <div class="main">
+    <div class="task-list" id="taskList"></div>
+    <div class="empty-state" id="emptyState"><span class="emoji">✦</span>タスクがまだありません<br>「タスク追加」から始めましょう</div>
+    <button class="add-btn" onclick="openModal()" id="addAtEnd">＋ タスクを追加</button>
+  </div>
+
+  <div class="modal-backdrop" id="modal">
+    <div class="modal">
+      <div class="modal-title">新しいタスク</div>
+      <div class="modal-fields">
+        <div class="field-group">
+          <div class="field-label">タスク名 *</div>
+          <input class="field-input" id="modalName" placeholder="タスクを入力...">
+        </div>
+        <div class="field-group">
+          <div class="field-label">詳細メモ</div>
+          <input class="field-input" id="modalMemo" placeholder="詳細・備考など（任意）">
+        </div>
+        <div class="field-group">
+          <div class="field-label">かかる時間（分）</div>
+          <div class="duration-wrap">
+            <input class="field-input duration-input" id="modalDuration" type="number" min="5" step="5" placeholder="30">
+            <div class="duration-presets">
+              <button class="preset-btn" onclick="setDuration(15)">15m</button>
+              <button class="preset-btn" onclick="setDuration(30)">30m</button>
+              <button class="preset-btn" onclick="setDuration(60)">1h</button>
+              <button class="preset-btn" onclick="setDuration(90)">1.5h</button>
+              <button class="preset-btn" onclick="setDuration(120)">2h</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeModal()">キャンセル</button>
+        <button class="btn btn-accent" onclick="addTask()">追加する</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import { getDatabase, ref, set, onValue, off }
+  from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyBJ3ITNQA8fofln6ezpO8Ff5-YvW1QFKkk",
+  authDomain: "task-6387d.firebaseapp.com",
+  databaseURL: "https://task-6387d-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "task-6387d",
+  storageBucket: "task-6387d.firebasestorage.app",
+  messagingSenderId: "191298136869",
+  appId: "1:191298136869:web:79352b5a6aa5885b4848cc"
+});
+const auth = getAuth(app);
+const db = getDatabase(app);
+
+// STATE
+let currentUser = null;
+let tasks = [];
+let insertAfterIndex = null;
+let currentDateKey = '';
+let activeDbRef = null;
+
+// AUTH STATE
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    currentUser = user;
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('appScreen').style.display = 'block';
+    // Setup avatar
+    const wrap = document.getElementById('userAvatarWrap');
+    if (user.photoURL) {
+      wrap.innerHTML = `<img class="user-avatar" src="${user.photoURL}" referrerpolicy="no-referrer">`;
+    } else {
+      const init = (user.displayName || user.email || '?')[0].toUpperCase();
+      wrap.innerHTML = `<div class="user-avatar-fallback">${init}</div>`;
+    }
+    document.getElementById('menuName').textContent = user.displayName || '';
+    document.getElementById('menuEmail').textContent = user.email || '';
+    currentDateKey = localStorage.getItem('tf_date_' + user.uid) || dateToKey(new Date());
+    subscribeToDay();
+    updateDate();
+  } else {
+    currentUser = null;
+    detachListener();
+    document.getElementById('loginScreen').style.display = 'flex';
+    document.getElementById('appScreen').style.display = 'none';
+  }
+});
+
+// HELPERS
+function dateToKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function getCurrentDate() { return new Date(currentDateKey + 'T00:00:00'); }
+function generateId() { return Math.random().toString(36).substr(2, 9); }
+function escHtml(s) {
+  return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// SYNC STATUS
+function setSyncStatus(s) {
+  const el = document.getElementById('syncStatus');
+  if (!el) return;
+  const map = { syncing: ['⟳ 同期中...', 'var(--text-dim)'], ok: ['✓ 同期済み', 'var(--accent)'], err: ['✗ エラー', 'var(--danger)'] };
+  [el.textContent, el.style.color] = map[s] || map.err;
+}
+
+// DB
+function detachListener() {
+  if (activeDbRef) { off(activeDbRef); activeDbRef = null; }
+}
+function subscribeToDay() {
+  if (!currentUser) return;
+  detachListener();
+  setSyncStatus('syncing');
+  const dayRef = ref(db, `users/${currentUser.uid}/days/${currentDateKey}`);
+  activeDbRef = dayRef;
+  onValue(dayRef, (snap) => {
+    const data = snap.val();
+    tasks = data?.tasks || [];
+    document.getElementById('dayStartTime').value = data?.startTime || '09:00';
+    setSyncStatus('ok');
+    render();
+    updateDate();
+  }, () => setSyncStatus('err'));
+}
+function saveState() {
+  if (!currentUser) return;
+  localStorage.setItem('tf_date_' + currentUser.uid, currentDateKey);
+  setSyncStatus('syncing');
+  set(ref(db, `users/${currentUser.uid}/days/${currentDateKey}`), {
+    tasks,
+    startTime: document.getElementById('dayStartTime').value
+  }).then(() => setSyncStatus('ok')).catch(() => setSyncStatus('err'));
+}
+
+// TIME
+function timeToMins(hhmm) { const [h,m] = hhmm.split(':').map(Number); return h*60+m; }
+function minsToTime(m) { return `${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`; }
+function getScheduledTimes() {
+  let cursor = timeToMins(document.getElementById('dayStartTime').value || '09:00');
+  return tasks.map(t => { const s = cursor; cursor += (t.duration||30); return {start:s, end:cursor}; });
+}
+
+// RENDER
+function render() {
+  const times = getScheduledTimes();
+  const list = document.getElementById('taskList');
+  const empty = document.getElementById('emptyState');
+  const addEnd = document.getElementById('addAtEnd');
+  list.innerHTML = '';
+  empty.style.display = tasks.length ? 'none' : 'block';
+  addEnd.style.display = tasks.length ? 'block' : 'none';
+
+  tasks.forEach((task, i) => {
+    const t = times[i];
+    const dur = task.duration >= 60
+      ? `${Math.floor(task.duration/60)}h${task.duration%60?task.duration%60+'m':''}` : `${task.duration}m`;
+
+    const card = document.createElement('div');
+    card.className = 'task-card' + (task.done ? ' done' : '');
+    card.draggable = !task.done;
+    card.dataset.id = task.id;
+    card.dataset.index = i;
+    card.innerHTML = `
+      <div class="task-main">
+        <div class="drag-handle">⠿</div>
+        <div class="task-time">${minsToTime(t.start)}</div>
+        <div class="task-content" onclick="toggleExpand('${task.id}')" style="cursor:pointer">
+          <div class="task-name">${escHtml(task.name)}</div>
+          ${task.memo ? `<div class="task-memo">${escHtml(task.memo)}</div>` : ''}
+        </div>
+        <div class="task-duration">${dur}</div>
+        <button class="task-check" onclick="toggleDone('${task.id}')">${task.done ? '✓' : '○'}</button>
+      </div>
+      <div class="task-expand" id="expand-${task.id}">
+        <div class="field-group">
+          <div class="field-label">タスク名</div>
+          <input class="field-input" value="${escHtml(task.name)}" onchange="updateField('${task.id}','name',this.value)">
+        </div>
+        <div class="field-group">
+          <div class="field-label">詳細メモ</div>
+          <input class="field-input" value="${escHtml(task.memo||'')}" placeholder="メモ..." onchange="updateField('${task.id}','memo',this.value)">
+        </div>
+        <div class="field-group" style="min-width:200px">
+          <div class="field-label">かかる時間（分）</div>
+          <div class="duration-wrap">
+            <input class="field-input duration-input" type="number" min="5" step="5" value="${task.duration}" onchange="updateField('${task.id}','duration',parseInt(this.value)||30)">
+            <div class="duration-presets">
+              <button class="preset-btn" onclick="updateField('${task.id}','duration',15)">15m</button>
+              <button class="preset-btn" onclick="updateField('${task.id}','duration',30)">30m</button>
+              <button class="preset-btn" onclick="updateField('${task.id}','duration',60)">1h</button>
+              <button class="preset-btn" onclick="updateField('${task.id}','duration',90)">1.5h</button>
+              <button class="preset-btn" onclick="updateField('${task.id}','duration',120)">2h</button>
+            </div>
+          </div>
+        </div>
+        <div class="delete-row">
+          <button class="delete-task-btn" onclick="deleteTask('${task.id}')">削除</button>
+        </div>
+      </div>`;
+
+    const insertBtn = document.createElement('button');
+    insertBtn.className = 'add-btn';
+    insertBtn.style.cssText = 'margin-bottom:0;padding:8px;font-size:12px;opacity:0;transition:opacity 0.2s;';
+    insertBtn.textContent = '＋ ここにタスクを追加';
+    insertBtn.onclick = () => { insertAfterIndex = i - 1; openModal(); };
+    list.appendChild(insertBtn);
+    list.appendChild(card);
+    card.addEventListener('mouseenter', () => insertBtn.style.opacity = '1');
+    card.addEventListener('mouseleave', () => insertBtn.style.opacity = '0');
+    insertBtn.addEventListener('mouseenter', () => insertBtn.style.opacity = '1');
+    insertBtn.addEventListener('mouseleave', () => insertBtn.style.opacity = '0');
+  });
+
+  // Summary
+  const total = tasks.length, done = tasks.filter(t=>t.done).length;
+  document.getElementById('sumTotal').textContent = total;
+  document.getElementById('sumDone').textContent = done;
+  document.getElementById('sumRemaining').textContent = total - done;
+  document.getElementById('progressFill').style.width = (total ? Math.round(done/total*100) : 0) + '%';
+  const last = tasks.reduce((a,t,i) => !t.done ? i : a, -1);
+  const ei = last >= 0 ? last : tasks.length - 1;
+  document.getElementById('sumEndTime').textContent = times[ei] ? minsToTime(times[ei].end) : '—';
+
+  setupDrag();
+}
+
+// ACTIONS — exposed to window for inline handlers
+window.toggleDone = (id) => { const t=tasks.find(t=>t.id===id); if(t) t.done=!t.done; saveState(); };
+window.toggleExpand = (id) => { document.getElementById('expand-'+id)?.classList.toggle('open'); };
+window.updateField = (id, field, value) => {
+  const t=tasks.find(t=>t.id===id); if(t) t[field]=value;
+  saveState();
+  setTimeout(()=>document.getElementById('expand-'+id)?.classList.add('open'), 300);
+};
+window.deleteTask = (id) => { tasks=tasks.filter(t=>t.id!==id); saveState(); };
+window.resetDay = () => {
+  const d=getCurrentDate();
+  if(!confirm(`${d.getMonth()+1}/${d.getDate()} のタスクをリセットしますか？`)) return;
+  tasks=[]; document.getElementById('dayStartTime').value='09:00'; saveState();
+};
+
+// MODAL
+function openModal() {
+  document.getElementById('modal').classList.add('open');
+  document.getElementById('modalName').value='';
+  document.getElementById('modalMemo').value='';
+  document.getElementById('modalDuration').value='30';
+  setTimeout(()=>document.getElementById('modalName').focus(), 50);
+}
+window.openModal = openModal;
+window.closeModal = () => { document.getElementById('modal').classList.remove('open'); insertAfterIndex=null; };
+window.setDuration = (m) => { document.getElementById('modalDuration').value=m; };
+window.addTask = () => {
+  const name=document.getElementById('modalName').value.trim();
+  if(!name){document.getElementById('modalName').focus();return;}
+  const task={id:generateId(), name, memo:document.getElementById('modalMemo').value.trim(), duration:parseInt(document.getElementById('modalDuration').value)||30, done:false};
+  if(insertAfterIndex!==null&&insertAfterIndex>=-1) tasks.splice(insertAfterIndex+1,0,task);
+  else tasks.push(task);
+  window.closeModal();
+  saveState();
+};
+
+// DRAG & DROP
+let dragSrc=null;
+function setupDrag(){
+  document.querySelectorAll('.task-card:not(.done)').forEach(card=>{
+    card.addEventListener('dragstart',e=>{dragSrc=parseInt(card.dataset.index);card.classList.add('dragging');e.dataTransfer.effectAllowed='move';});
+    card.addEventListener('dragend',()=>{card.classList.remove('dragging');document.querySelectorAll('.task-card').forEach(c=>c.classList.remove('drag-over'));});
+    card.addEventListener('dragover',e=>{e.preventDefault();document.querySelectorAll('.task-card').forEach(c=>c.classList.remove('drag-over'));card.classList.add('drag-over');});
+    card.addEventListener('drop',e=>{e.preventDefault();const ti=parseInt(card.dataset.index);if(dragSrc!==null&&dragSrc!==ti){const[m]=tasks.splice(dragSrc,1);tasks.splice(ti,0,m);saveState();}dragSrc=null;});
+  });
+}
+
+// DATE NAV
+function updateDate(){
+  const d=getCurrentDate(), w=['日','月','火','水','木','金','土'][d.getDay()];
+  document.getElementById('dateText').textContent=`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} (${w})`;
+  document.getElementById('todayBtn').style.color=currentDateKey===dateToKey(new Date())?'var(--accent)':'';
+  document.getElementById('hiddenDatePicker').value=currentDateKey;
+}
+window.changeDate = (delta) => {
+  const d=getCurrentDate(); d.setDate(d.getDate()+delta);
+  currentDateKey=dateToKey(d);
+  if(currentUser) localStorage.setItem('tf_date_'+currentUser.uid, currentDateKey);
+  subscribeToDay();
+};
+window.goToToday = () => {
+  currentDateKey=dateToKey(new Date());
+  if(currentUser) localStorage.setItem('tf_date_'+currentUser.uid, currentDateKey);
+  subscribeToDay();
+};
+window.openDatePicker = () => {
+  const p=document.getElementById('hiddenDatePicker');
+  p.showPicker?p.showPicker():p.click();
+};
+document.getElementById('hiddenDatePicker').addEventListener('change',function(){
+  if(this.value){currentDateKey=this.value;if(currentUser)localStorage.setItem('tf_date_'+currentUser.uid,currentDateKey);subscribeToDay();}
+});
+document.getElementById('dayStartTime').addEventListener('change', ()=>saveState());
+
+// AUTH ACTIONS
+window.loginWithGoogle = async () => {
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch(e) { alert('ログインに失敗しました。\n'+e.message); }
+};
+window.logout = async () => {
+  detachListener();
+  await signOut(auth);
+  document.getElementById('userMenu').classList.remove('open');
+};
+window.toggleUserMenu = (close) => {
+  document.getElementById('userMenu').classList.toggle('open', close===true?false:undefined);
+  if(close===true) document.getElementById('userMenu').classList.remove('open');
+};
+
+// Close menu on outside click
+document.addEventListener('click', e=>{
+  const menu=document.getElementById('userMenu');
+  const wrap=document.getElementById('userAvatarWrap');
+  if(menu&&wrap&&!menu.contains(e.target)&&!wrap.contains(e.target)) menu.classList.remove('open');
+});
+
+// Keyboard
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') window.closeModal();
+  if(e.key==='Enter'&&document.getElementById('modal').classList.contains('open')&&e.target.tagName!=='BUTTON') window.addTask();
+});
+document.getElementById('modal').addEventListener('click',e=>{if(e.target===document.getElementById('modal'))window.closeModal();});
+</script>
+</body>
+</html>
